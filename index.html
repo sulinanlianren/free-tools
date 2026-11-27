@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>免费在线小工具箱 - 图片压缩、ZIP打包、翻译、JSON、二维码，全部免费</title>
+<meta name="description" content="免费在线小工具箱：图片压缩、格式转换、尺寸调整、ZIP打包解压、在线翻译、JSON格式化、Base64编解码、二维码生成、随机密码、时间戳转换、文本工具。全部在浏览器本地运行，文件不上传，无需注册登录。">
+<meta name="keywords" content="在线工具,图片压缩,图片转换,ZIP解压,在线翻译,JSON格式化,Base64,二维码生成,随机密码,时间戳转换,免费工具">
+<meta name="robots" content="index,follow">
+<meta property="og:title" content="免费在线小工具箱">
+<meta property="og:description" content="11 个常用小工具，全部在浏览器本地运行，文件不上传，免费免登录。">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:,">
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: #f6f7f9; color: #222; line-height: 1.6; }
+header { background: #1a73e8; color: #fff; padding: 18px 16px; }
+header h1 { margin: 0; font-size: 22px; }
+header p { margin: 6px 0 0; font-size: 14px; opacity: .92; }
+nav { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 16px; background: #fff; border-bottom: 1px solid #e3e5e8; position: sticky; top: 0; z-index: 10; }
+nav button { border: 1px solid #d5d8dc; background: #fff; color: #222; border-radius: 999px; padding: 7px 14px; font-size: 14px; cursor: pointer; }
+nav button.active { background: #1a73e8; border-color: #1a73e8; color: #fff; }
+main { max-width: 860px; margin: 0 auto; padding: 16px; }
+.tool { display: none; background: #fff; border: 1px solid #e3e5e8; border-radius: 12px; padding: 18px; margin-bottom: 16px; }
+.tool.active { display: block; }
+.tool h2 { margin: 0 0 6px; font-size: 19px; }
+.tool .desc { color: #666; font-size: 14px; margin: 0 0 14px; }
+label { display: block; font-size: 14px; margin: 10px 0 4px; }
+input[type="text"], input[type="number"], select, textarea { width: 100%; padding: 9px 10px; font-size: 15px; border: 1px solid #c9ced4; border-radius: 8px; background: #fff; }
+textarea { min-height: 110px; resize: vertical; }
+input[type="range"] { width: 100%; }
+input[type="file"] { width: 100%; font-size: 14px; }
+button.action { background: #1a73e8; color: #fff; border: none; border-radius: 8px; padding: 10px 18px; font-size: 15px; cursor: pointer; margin: 12px 8px 0 0; }
+button.action.secondary { background: #fff; color: #1a73e8; border: 1px solid #1a73e8; }
+button.action:disabled { opacity: .5; cursor: default; }
+a.download { display: inline-block; background: #188038; color: #fff; border-radius: 8px; padding: 10px 18px; font-size: 15px; text-decoration: none; margin: 12px 8px 0 0; }
+.result { background: #f1f3f4; border-radius: 8px; padding: 12px; margin-top: 14px; font-size: 14px; word-break: break-all; white-space: pre-wrap; }
+.result:empty { display: none; }
+.warn { background: #fef7e0; border: 1px solid #f9ab00; color: #7a4d00; border-radius: 8px; padding: 10px 12px; margin-top: 12px; font-size: 14px; }
+.warn:empty { display: none; }
+img.preview { max-width: 100%; border: 1px solid #ddd; border-radius: 8px; margin-top: 12px; }
+.row { display: flex; gap: 12px; flex-wrap: wrap; }
+.row > div { flex: 1; min-width: 140px; }
+.checks label { display: inline-block; margin-right: 14px; font-size: 14px; }
+.checks input { margin-right: 4px; }
+ul.filelist { padding-left: 20px; font-size: 14px; }
+ul.filelist a { color: #1a73e8; }
+footer { max-width: 860px; margin: 0 auto; padding: 8px 16px 32px; font-size: 14px; color: #555; }
+.donate { background: #fff; border: 1px solid #e3e5e8; border-radius: 12px; padding: 18px; margin-bottom: 16px; }
+.donate h2 { margin: 0 0 6px; font-size: 19px; }
+.donate code { background: #f1f3f4; padding: 2px 6px; border-radius: 6px; word-break: break-all; font-size: 13px; }
+.donate a.pay { display: inline-block; background: #9945ff; color: #fff; border-radius: 8px; padding: 10px 18px; font-size: 15px; text-decoration: none; margin: 10px 8px 0 0; }
+.privacy { background: #e8f0fe; border-radius: 8px; padding: 12px; font-size: 14px; margin-bottom: 16px; }
+@media (max-width: 560px) {
+  header h1 { font-size: 19px; }
+  nav button { padding: 6px 10px; font-size: 13px; }
+  .tool { padding: 14px; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>免费在线小工具箱</h1>
+  <p>11 个常用小工具，全部免费，免登录。所有处理都在你的浏览器里完成，文件不会上传到任何服务器。</p>
+</header>
+
+<nav id="nav" aria-label="工具导航"></nav>
+
+<main>
+  <div class="privacy">隐私说明：本站是纯静态页面，没有后端、没有账号、不放追踪代码。你选的文件只在你自己的浏览器里处理，不会上传。翻译功能调用的是免费翻译接口，请求直接从你的浏览器发到接口方，按你自己的网络和 IP 计算额度。</div>
+
+  <!-- 1 图片压缩 -->
+  <section class="tool" id="tool-img-compress" aria-label="图片压缩">
+    <h2>图片压缩</h2>
+    <p class="desc">在浏览器里压缩图片，改质量和最大边长，适合发图前瘦身。</p>
+    <label>选择图片</label>
+    <input type="file" id="cmp-file" accept="image/*">
+    <label>质量：<span id="cmp-quality-val">0.8</span></label>
+    <input type="range" id="cmp-quality" min="0.1" max="1" step="0.05" value="0.8">
+    <label>最大边长：<span id="cmp-max-val">1920</span> px（超过会按比例缩小）</label>
+    <input type="range" id="cmp-max" min="480" max="4000" step="80" value="1920">
+    <br>
+    <button class="action" id="cmp-run">压缩</button>
+    <div class="result" id="cmp-info"></div>
+    <img class="preview" id="cmp-result" alt="" hidden>
+    <br><a class="download" id="cmp-download" hidden>下载压缩后的图片</a>
+  </section>
+
+  <!-- 2 图片格式转换 -->
+  <section class="tool" id="tool-img-convert" aria-label="图片格式转换">
+    <h2>图片格式转换</h2>
+    <p class="desc">PNG、JPG、WebP 之间互转。转 JPG / WebP 时背景会变成白色（不支持透明）。</p>
+    <label>选择图片</label>
+    <input type="file" id="conv-file" accept="image/*">
+    <label>目标格式</label>
+    <select id="conv-format">
+      <option value="image/jpeg">JPG</option>
+      <option value="image/png">PNG</option>
+      <option value="image/webp">WebP</option>
+    </select>
+    <br>
+    <button class="action" id="conv-run">转换</button>
+    <div class="result" id="conv-info"></div>
+    <img class="preview" id="conv-result" alt="" hidden>
+    <br><a class="download" id="conv-download" hidden>下载转换后的图片</a>
+  </section>
+
+  <!-- 3 图片尺寸调整 -->
+  <section class="tool" id="tool-img-resize" aria-label="图片尺寸调整">
+    <h2>图片尺寸调整</h2>
+    <p class="desc">按像素改宽高，勾选“保持比例”时改一边、另一边自动算。</p>
+    <label>选择图片</label>
+    <input type="file" id="rs-file" accept="image/*">
+    <div class="row">
+      <div><label>宽度 px</label><input type="number" id="rs-width" min="1" max="8000" placeholder="例如 800"></div>
+      <div><label>高度 px</label><input type="number" id="rs-height" min="1" max="8000" placeholder="例如 600"></div>
+    </div>
+    <div class="checks"><label><input type="checkbox" id="rs-lock" checked>保持宽高比例</label></div>
+    <br>
+    <button class="action" id="rs-run">调整尺寸</button>
+    <div class="result" id="rs-info"></div>
+    <img class="preview" id="rs-result" alt="" hidden>
+    <br><a class="download" id="rs-download" hidden>下载调整后的图片</a>
+  </section>
+
+  <!-- 4 ZIP 打包/解压 -->
+  <section class="tool" id="tool-zip" aria-label="ZIP打包解压">
+    <h2>ZIP 打包 / 解压</h2>
+    <p class="desc">选多个文件打成一个 ZIP，或者打开 ZIP 看里面的文件、逐个下载。都在本地完成。</p>
+    <div class="warn" id="zip-warn"></div>
+    <label>打包：选择多个文件</label>
+    <input type="file" id="zip-files" multiple>
+    <br>
+    <button class="action" id="zip-make">打包成 ZIP</button>
+    <a class="download" id="zip-download" hidden>下载 ZIP</a>
+    <label>解压：选择一个 ZIP 文件</label>
+    <input type="file" id="zip-open" accept=".zip,application/zip">
+    <div class="result" id="zip-list"></div>
+  </section>
+
+  <!-- 5 在线翻译 -->
+  <section class="tool" id="tool-translate" aria-label="在线翻译">
+    <h2>在线翻译</h2>
+    <p class="desc">先试 MyMemory 免费接口，不行再试 Google 免费接口，最后是内置离线词典（约 90 个常用词句）。请求从你的浏览器直接发出，按你自己的网络和 IP 计算免费额度。</p>
+    <label>要翻译的文字</label>
+    <textarea id="tr-text" placeholder="输入中文或英文，例如：今天天气真不错，我们去爬山吧"></textarea>
+    <label>方向</label>
+    <select id="tr-dir">
+      <option value="auto">自动判断（有中文就翻成英文，否则翻成中文）</option>
+      <option value="zh-en">中文 → 英文</option>
+      <option value="en-zh">英文 → 中文</option>
+    </select>
+    <br>
+    <button class="action" id="tr-run">翻译</button>
+    <div class="result" id="tr-result"></div>
+    <div class="result" id="tr-source"></div>
+  </section>
+
+  <!-- 6 JSON 格式化/校验 -->
+  <section class="tool" id="tool-json" aria-label="JSON格式化校验">
+    <h2>JSON 格式化 / 校验</h2>
+    <p class="desc">粘贴 JSON，格式化成易读的样子，或者压成一行；写错了会告诉你错在哪一行附近。</p>
+    <label>JSON 文本</label>
+    <textarea id="json-input" placeholder='{"name":"小明","age":18}'></textarea>
+    <br>
+    <button class="action" id="json-format">格式化</button>
+    <button class="action secondary" id="json-minify">压缩成一行</button>
+    <div class="result" id="json-output"></div>
+    <div class="warn" id="json-msg"></div>
+  </section>
+
+  <!-- 7 Base64 编解码 -->
+  <section class="tool" id="tool-base64" aria-label="Base64编解码">
+    <h2>Base64 编解码</h2>
+    <p class="desc">文本和 Base64 互转，中文也没问题（按 UTF-8 处理）。</p>
+    <label>输入</label>
+    <textarea id="b64-input" placeholder="输入要编码的文本，或要解码的 Base64"></textarea>
+    <br>
+    <button class="action" id="b64-encode">编码</button>
+    <button class="action secondary" id="b64-decode">解码</button>
+    <div class="result" id="b64-output"></div>
+    <div class="warn" id="b64-msg"></div>
+  </section>
+
+  <!-- 8 二维码生成 -->
+  <section class="tool" id="tool-qrcode" aria-label="二维码生成">
+    <h2>二维码生成</h2>
+    <p class="desc">把文字、网址、WiFi 信息等生成二维码，扫码就能用。</p>
+    <div class="warn" id="qr-warn"></div>
+    <label>内容</label>
+    <input type="text" id="qr-text" placeholder="例如 https://example.com">
+    <label>尺寸：<span id="qr-size-val">256</span> px</label>
+    <input type="range" id="qr-size" min="128" max="512" step="32" value="256">
+    <br>
+    <button class="action" id="qr-make">生成二维码</button>
+    <div id="qr-box" style="margin-top:14px"></div>
+    <br><a class="download" id="qr-download" hidden>下载二维码图片</a>
+  </section>
+
+  <!-- 9 随机密码生成器 -->
+  <section class="tool" id="tool-password" aria-label="随机密码生成器">
+    <h2>随机密码生成器</h2>
+    <p class="desc">密码在你的浏览器里用系统随机数生成，不会上传、不会记录。</p>
+    <label>长度：<span id="pw-length-val">16</span> 位</label>
+    <input type="range" id="pw-length" min="6" max="64" step="1" value="16">
+    <div class="checks">
+      <label><input type="checkbox" id="pw-lower" checked>小写字母</label>
+      <label><input type="checkbox" id="pw-upper" checked>大写字母</label>
+      <label><input type="checkbox" id="pw-digits" checked>数字</label>
+      <label><input type="checkbox" id="pw-symbols" checked>符号</label>
+    </div>
+    <br>
+    <button class="action" id="pw-make">生成密码</button>
+    <button class="action secondary" id="pw-copy">复制密码</button>
+    <div class="result" id="pw-output"></div>
+  </section>
+
+  <!-- 10 时间戳转换 -->
+  <section class="tool" id="tool-timestamp" aria-label="时间戳转换">
+    <h2>时间戳转换</h2>
+    <p class="desc">时间戳和日期时间互转，时间按你手机/电脑所在的时区显示。</p>
+    <label>时间戳</label>
+    <input type="text" id="ts-input" placeholder="例如 1793073600 或 1793073600000">
+    <label>单位</label>
+    <select id="ts-unit">
+      <option value="s">秒</option>
+      <option value="ms" selected>毫秒</option>
+    </select>
+    <br>
+    <button class="action" id="ts-to-date">时间戳 → 日期</button>
+    <button class="action secondary" id="ts-now">当前时间戳</button>
+    <label>日期时间</label>
+    <input type="text" id="ts-date" placeholder="例如 2026-11-27 10:30:00">
+    <br>
+    <button class="action" id="ts-to-ts">日期 → 时间戳</button>
+    <div class="result" id="ts-output"></div>
+  </section>
+
+  <!-- 11 文本工具 -->
+  <section class="tool" id="tool-text" aria-label="文本工具">
+    <h2>文本工具</h2>
+    <p class="desc">字数统计、按行去重、按行排序，粘贴文本就能用。</p>
+    <label>文本</label>
+    <textarea id="txt-input" placeholder="粘贴文本，每行一条也可以"></textarea>
+    <br>
+    <button class="action" id="txt-count">字数统计</button>
+    <button class="action secondary" id="txt-dedupe">按行去重</button>
+    <button class="action secondary" id="txt-sort">按行排序</button>
+    <div class="result" id="txt-stats"></div>
+    <div class="result" id="txt-output"></div>
+  </section>
+</main>
+
+<footer>
+  <section class="donate" aria-label="打赏支持">
+    <h2>打赏支持</h2>
+    <p>本站全部免费，服务器、域名都不花钱，但维护也要花时间。如果你觉得好用，打赏随意，支持一下。</p>
+    <p>Solana 钱包地址：<code id="donate-addr">6ARVwxsNDXJ4sxEU1XRTV5H5zEVR4CU1TFydi6xytUV8</code></p>
+    <button class="action" id="donate-copy">一键复制地址</button>
+    <a class="pay" id="donate-sol" href="solana:6ARVwxsNDXJ4sxEU1XRTV5H5zEVR4CU1TFydi6xytUV8?label=%E5%B0%8F%E5%B7%A5%E5%85%B7%E7%AE%B1%E6%89%93%E8%B5%8F&message=%E6%89%93%E8%B5%8F%E9%9A%8F%E6%84%8F%EF%BC%8C%E6%94%AF%E6%8C%81%E4%B8%80%E4%B8%8B">用 SOL 打赏（金额自定）</a>
+    <a class="pay" id="donate-usdc" href="solana:6ARVwxsNDXJ4sxEU1XRTV5H5zEVR4CU1TFydi6xytUV8?spl-token=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&label=%E5%B0%8F%E5%B7%A5%E5%85%B7%E7%AE%B1%E6%89%93%E8%B5%8F&message=%E6%89%93%E8%B5%8F%E9%9A%8F%E6%84%8F%EF%BC%8C%E6%94%AF%E6%8C%81%E4%B8%80%E4%B8%8B">用 USDC 打赏（金额自定）</a>
+    <div class="result" id="donate-msg"></div>
+  </section>
+  <p>免费在线小工具箱 · 全部工具在浏览器本地运行，不上传文件，不登录，不追踪。</p>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
