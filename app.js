@@ -642,11 +642,11 @@ if (typeof document !== 'undefined') {
     $('lang-en').addEventListener('click', function () { setLang('en'); });
     /* 导航 */
     var nav = $('nav');
-    TOOLS.forEach(function (t) {
+    TOOLS.forEach(function (tool) {
       var b = document.createElement('button');
-      b.textContent = t(t[1]);
-      b.setAttribute('data-tool', t[0]);
-      b.addEventListener('click', function () { showTool(t[0]); });
+      b.textContent = t(tool[1]);
+      b.setAttribute('data-tool', tool[0]);
+      b.addEventListener('click', function () { showTool(tool[0]); });
       nav.appendChild(b);
     });
     var first = (location.hash || '').replace('#', '');
