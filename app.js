@@ -823,24 +823,33 @@ if (typeof document !== 'undefined') {
       setText('tr-source', '');
       var ctrl = new AbortController();
       var timer = setTimeout(function () { ctrl.abort(); }, 15000);
-      var ctrl2 = new AbortController();
-      var timer2 = setTimeout(function () { ctrl2.abort(); }, 15000);
-      fetch(buildMyMemoryUrl(text, sl, tl), { signal: ctrl.signal })
-        .then(function (r) { return r.text(); })
-        .then(function (body) {
-          clearTimeout(timer);
-          var t = parseMyMemory(body);
-          if (t && !isEcho(text, t)) { clearTimeout(timer2); return { text: t, via: t('tr-via-mymemory') }; }
-          return fetch(buildGoogleUrl(text, sl, tl), { signal: ctrl2.signal }).then(function (r) { return r.text(); })
-            .then(function (body2) {
-              clearTimeout(timer2);
-              var t2 = parseGoogleFree(body2);
-              if (t2 && !isEcho(text, t2)) return { text: t2, via: t('tr-via-google') };
-              return null;
-            })
-            .catch(function () { clearTimeout(timer2); return null; });
-        })
-        .catch(function () { return null; })
+      /* 每个接口各包成永不抛错的尝试：MyMemory 请求本身失败（断网/超时）时
+         也要去试 Google；MyMemory 成功时也不得因为变量遮蔽把结果丢掉。 */
+      function tryMyMemory() {
+        return fetch(buildMyMemoryUrl(text, sl, tl), { signal: ctrl.signal })
+          .then(function (r) { return r.text(); })
+          .then(function (body) {
+            clearTimeout(timer);
+            var mm = parseMyMemory(body);
+            if (mm && !isEcho(text, mm)) return { text: mm, via: t('tr-via-mymemory') };
+            return null;
+          })
+          .catch(function () { clearTimeout(timer); return null; });
+      }
+      function tryGoogle() {
+        var ctrl2 = new AbortController();
+        var timer2 = setTimeout(function () { ctrl2.abort(); }, 15000);
+        return fetch(buildGoogleUrl(text, sl, tl), { signal: ctrl2.signal })
+          .then(function (r) { return r.text(); })
+          .then(function (body2) {
+            clearTimeout(timer2);
+            var g = parseGoogleFree(body2);
+            if (g && !isEcho(text, g)) return { text: g, via: t('tr-via-google') };
+            return null;
+          })
+          .catch(function () { clearTimeout(timer2); return null; });
+      }
+      tryMyMemory().then(function (res) { return res || tryGoogle(); })
         .then(function (res) {
           if (!res) {
             var off = translateOfflineDict(text, toEn);
