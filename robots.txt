@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://sulinanlianren.github.io/free-tools/sitemap.xml

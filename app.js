@@ -122,7 +122,7 @@ function b64encode(text) {
 function b64decode(b64) {
   var clean = String(b64).replace(/\s+/g, '');
   if (!/^[A-Za-z0-9+/]*={0,2}$/.test(clean) || clean.length % 4 !== 0) {
-    throw new Error('不是有效的 Base64');
+    throw new Error('ERR_INVALID_B64');
   }
   var bin = atob(clean);
   var bytes = new Uint8Array(bin.length);
@@ -172,8 +172,8 @@ function dedupeLines(text) {
   });
   return { text: kept.join('\n'), removed: removed };
 }
-function sortLines(text) {
-  return text.split('\n').sort(function (a, b) { return a.localeCompare(b, 'zh'); }).join('\n');
+function sortLines(text, locale) {
+  return text.split('\n').sort(function (a, b) { return a.localeCompare(b, locale || 'zh'); }).join('\n');
 }
 
 /* 随机密码（用系统加密随机数） */
@@ -183,7 +183,7 @@ function generatePassword(length, opts) {
   if (opts.upper) chars += 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
   if (opts.digits) chars += '0123456789';
   if (opts.symbols) chars += '!@#$%^&*()-_=+[]{};:,.<>?';
-  if (!chars) throw new Error('至少选一种字符');
+  if (!chars) throw new Error('ERR_NO_CHARSET');
   var rnd = new Uint32Array(length);
   var c = (typeof globalThis !== 'undefined' && globalThis.crypto) ? globalThis.crypto : null;
   if (c && c.getRandomValues) {
@@ -202,13 +202,395 @@ function formatSize(bytes) {
   return (bytes / 1024 / 1024).toFixed(2) + ' MB';
 }
 
+/* ---------------- 界面语言（中 / 英） ---------------- */
+var currentLang = 'zh';
+var I18N = {
+  zh: {
+    'meta-title': '免费在线小工具箱 - 图片压缩、ZIP打包、翻译、JSON、二维码，全部免费',
+    'meta-description': '免费在线小工具箱：图片压缩、格式转换、尺寸调整、ZIP打包解压、在线翻译、JSON格式化、Base64编解码、二维码生成、随机密码、时间戳转换、文本工具。全部在浏览器本地运行，文件不上传，无需注册登录。',
+    'site-title': '免费在线小工具箱',
+    'site-subtitle': '11 个常用小工具，全部免费，免登录。所有处理都在你的浏览器里完成，文件不会上传到任何服务器。',
+    'nav-aria': '工具导航',
+    'privacy': '隐私说明：本站是纯静态页面，没有后端、没有账号、不放追踪代码。你选的文件只在你自己的浏览器里处理，不会上传。翻译功能调用的是免费翻译接口，请求直接从你的浏览器发到接口方，按你自己的网络和 IP 计算额度。',
+    'nav-img-compress': '图片压缩',
+    'nav-img-convert': '图片格式转换',
+    'nav-img-resize': '图片尺寸调整',
+    'nav-zip': 'ZIP打包/解压',
+    'nav-translate': '在线翻译',
+    'nav-json': 'JSON格式化',
+    'nav-base64': 'Base64编解码',
+    'nav-qrcode': '二维码生成',
+    'nav-password': '随机密码',
+    'nav-timestamp': '时间戳转换',
+    'nav-text': '文本工具',
+    'tool-img-compress-desc': '在浏览器里压缩图片，改质量和最大边长，适合发图前瘦身。',
+    'img-select': '选择图片',
+    'cmp-quality-label': '质量：',
+    'cmp-max-label': '最大边长：',
+    'cmp-max-suffix': ' px（超过会按比例缩小）',
+    'cmp-run': '压缩',
+    'cmp-download': '下载压缩后的图片',
+    'msg-select-image': '请先选择一张图片。',
+    'cmp-done': '原图 {w0}×{h0}（{s0}）→ 压缩后 {w}×{h}（{s}），省了 {pct}%。',
+    'err-compress-failed': '压缩失败：{msg}',
+    'tool-img-convert-desc': 'PNG、JPG、WebP 之间互转。转 JPG / WebP 时背景会变成白色（不支持透明）。',
+    'conv-format-label': '目标格式',
+    'conv-run': '转换',
+    'conv-download': '下载转换后的图片',
+    'conv-done': '已转为 {fmt}，{w}×{h}，大小 {s}。',
+    'err-convert-failed': '转换失败：{msg}',
+    'tool-img-resize-desc': '按像素改宽高，勾选“保持比例”时改一边、另一边自动算。',
+    'rs-width-label': '宽度 px',
+    'rs-height-label': '高度 px',
+    'rs-width-ph': '例如 800',
+    'rs-height-ph': '例如 600',
+    'rs-lock': '保持宽高比例',
+    'rs-run': '调整尺寸',
+    'rs-download': '下载调整后的图片',
+    'msg-enter-size': '请至少填一个宽度或高度。',
+    'rs-done': '原图 {w0}×{h0} → 调整后 {w}×{h}，大小 {s}。',
+    'err-resize-failed': '调整失败：{msg}',
+    'tool-zip-desc': '选多个文件打成一个 ZIP，或者打开 ZIP 看里面的文件、逐个下载。都在本地完成。',
+    'zip-pack-label': '打包：选择多个文件',
+    'zip-make': '打包成 ZIP',
+    'zip-download': '下载 ZIP',
+    'zip-open-label': '解压：选择一个 ZIP 文件',
+    'zip-warn': '提示：ZIP 组件（JSZip）没有加载成功，可能是网络问题，刷新页面再试；其他工具不受影响。',
+    'msg-zip-no-lib': 'ZIP 组件没有加载成功，请刷新页面再试。',
+    'msg-zip-no-files': '请先选择要打包的文件（可多选）。',
+    'zip-packed': '已打包 {n} 个文件，共 {s}，点“下载 ZIP”保存。',
+    'err-zip-pack-failed': '打包失败：{msg}',
+    'zip-extracting': '正在解压……',
+    'zip-empty': '这个 ZIP 是空的。',
+    'zip-list-head': 'ZIP 里有 {n} 项，点击文件名可单独下载：',
+    'zip-folder': '（文件夹）',
+    'zip-download-one': '（点我下载）',
+    'err-zip-invalid': '解压失败：这个文件不是有效的 ZIP。',
+    'tool-translate-desc': '先试 MyMemory 免费接口，不行再试 Google 免费接口，最后是内置离线词典（约 90 个常用词句）。请求从你的浏览器直接发出，按你自己的网络和 IP 计算免费额度。',
+    'tr-text-label': '要翻译的文字',
+    'tr-text-ph': '输入中文或英文，例如：今天天气真不错，我们去爬山吧',
+    'tr-dir-label': '方向',
+    'tr-dir-auto': '自动判断（有中文就翻成英文，否则翻成中文）',
+    'tr-dir-zh-en': '中文 → 英文',
+    'tr-dir-en-zh': '英文 → 中文',
+    'tr-run': '翻译',
+    'msg-enter-text': '请先输入要翻译的文字。',
+    'tr-working': '翻译中……',
+    'tr-via-mymemory': 'MyMemory 免费接口',
+    'tr-via-google': 'Google 免费接口（备用）',
+    'tr-via-dict': '内置离线词典（无网络也能查常用词）',
+    'tr-source': '来源：{via}',
+    'tr-failed': '翻译失败：网络不通，或免费接口今天的额度用完了。\n已试过 MyMemory 和 Google 免费接口，离线词典里也没有这句话。\n可以换个网络（比如切 4G/5G）再试，或明天再来。',
+    'tool-json-desc': '粘贴 JSON，格式化成易读的样子，或者压成一行；写错了会告诉你错在哪一行附近。',
+    'json-input-label': 'JSON 文本',
+    'json-input-ph': '{"name":"小明","age":18}',
+    'json-format': '格式化',
+    'json-minify': '压缩成一行',
+    'err-json-invalid': 'JSON 格式不对：{msg}',
+    'tool-base64-desc': '文本和 Base64 互转，中文也没问题（按 UTF-8 处理）。',
+    'b64-input-label': '输入',
+    'b64-input-ph': '输入要编码的文本，或要解码的 Base64',
+    'b64-encode': '编码',
+    'b64-decode': '解码',
+    'err-b64-encode-failed': '编码失败：{msg}',
+    'err-b64-decode-failed': '解码失败：{msg}',
+    'tool-qrcode-desc': '把文字、网址、WiFi 信息等生成二维码，扫码就能用。',
+    'qr-text-label': '内容',
+    'qr-text-ph': '例如 https://example.com',
+    'qr-size-label': '尺寸：',
+    'qr-size-suffix': ' px',
+    'qr-make': '生成二维码',
+    'qr-download': '下载二维码图片',
+    'qr-warn': '提示：二维码组件没有加载成功，可能是网络问题，刷新页面再试；其他工具不受影响。',
+    'msg-qr-no-lib': '二维码组件没有加载成功，请刷新页面再试。',
+    'msg-qr-empty': '请先输入要生成二维码的内容。',
+    'err-qr-failed': '生成失败：{msg}',
+    'tool-password-desc': '密码在你的浏览器里用系统随机数生成，不会上传、不会记录。',
+    'pw-length-label': '长度：',
+    'pw-length-suffix': ' 位',
+    'pw-lower': '小写字母',
+    'pw-upper': '大写字母',
+    'pw-digits': '数字',
+    'pw-symbols': '符号',
+    'pw-make': '生成密码',
+    'pw-copy': '复制密码',
+    'copied': '已复制',
+    'err-pw-failed': '生成失败：{msg}',
+    'tool-timestamp-desc': '时间戳和日期时间互转，时间按你手机/电脑所在的时区显示。',
+    'ts-input-label': '时间戳',
+    'ts-input-ph': '例如 1793073600 或 1793073600000',
+    'ts-unit-label': '单位',
+    'ts-unit-s': '秒',
+    'ts-unit-ms': '毫秒',
+    'ts-to-date': '时间戳 → 日期',
+    'ts-now': '当前时间戳',
+    'ts-date-label': '日期时间',
+    'ts-date-ph': '例如 2026-11-27 10:30:00',
+    'ts-to-ts': '日期 → 时间戳',
+    'msg-ts-number': '请输入数字时间戳。',
+    'msg-ts-invalid': '这个时间戳转不出有效日期。',
+    'ts-date-out': '本地时间：{local}\n标准格式：{iso}',
+    'ts-now-out': '当前本地时间：{local}\n秒：{s}\n毫秒：{ms}',
+    'msg-ts-date-failed': '日期解析失败，请用 2026-11-27 10:30:00 这样的格式。',
+    'ts-ts-out': '时间戳（秒）：{s}\n时间戳（毫秒）：{ms}',
+    'tool-text-desc': '字数统计、按行去重、按行排序，粘贴文本就能用。',
+    'txt-input-label': '文本',
+    'txt-input-ph': '粘贴文本，每行一条也可以',
+    'txt-count': '字数统计',
+    'txt-dedupe': '按行去重',
+    'txt-sort': '按行排序',
+    'txt-stats': '总字符 {c} 个（含空格）\n不含空格 {n} 个\n英文单词约 {w} 个\n共 {l} 行',
+    'txt-deduped': '去掉了 {n} 行重复内容。',
+    'txt-sorted': '已按行排序。',
+    'donate-aria': '打赏支持',
+    'donate-title': '打赏支持',
+    'donate-desc': '本站全部免费，服务器、域名都不花钱，但维护也要花时间。如果你觉得好用，打赏随意，支持一下。',
+    'donate-addr-label': 'Solana 钱包地址：',
+    'donate-copy': '一键复制地址',
+    'donate-sol': '用 SOL 打赏（金额自定）',
+    'donate-usdc': '用 USDC 打赏（金额自定）',
+    'donate-copied': '钱包地址已复制，去钱包里粘贴就能打赏。',
+    'donate-copy-failed': '复制失败，请长按地址手动复制。',
+    'footer-note': '免费在线小工具箱 · 全部工具在浏览器本地运行，不上传文件，不登录，不追踪。',
+    'err-img-read': '图片读取失败',
+    'err-file-read': '文件读取失败',
+    'err-canvas': '图片生成失败，你的浏览器可能不支持这个格式',
+    'err-invalid-b64': '不是有效的 Base64',
+    'err-no-charset': '至少选一种字符'
+  },
+  en: {
+    'meta-title': 'Free Online Toolbox - Image Compression, ZIP, Translation, JSON, QR Codes, All Free',
+    'meta-description': 'Free online toolbox: image compression, format conversion, resizing, ZIP pack/unpack, online translation, JSON formatting, Base64, QR code generation, random passwords, timestamp conversion, text tools. Everything runs locally in your browser — no uploads, no sign-up.',
+    'site-title': 'Free Online Toolbox',
+    'site-subtitle': '11 handy tools, all free, no sign-up. Everything is processed in your browser — your files are never uploaded to any server.',
+    'nav-aria': 'Tool navigation',
+    'privacy': 'Privacy: this site is a purely static page — no backend, no accounts, no tracking code. Files you select are processed only in your own browser and never uploaded. Translation calls free translation APIs directly from your browser, and free quota is counted per your own network and IP.',
+    'nav-img-compress': 'Image Compression',
+    'nav-img-convert': 'Image Format Converter',
+    'nav-img-resize': 'Image Resizer',
+    'nav-zip': 'ZIP Pack & Unpack',
+    'nav-translate': 'Online Translator',
+    'nav-json': 'JSON Formatter',
+    'nav-base64': 'Base64 Encoder',
+    'nav-qrcode': 'QR Code Generator',
+    'nav-password': 'Random Password',
+    'nav-timestamp': 'Timestamp Converter',
+    'nav-text': 'Text Tools',
+    'tool-img-compress-desc': 'Compress images in your browser — adjust quality and max dimension. Great for slimming images down before sharing.',
+    'img-select': 'Choose an image',
+    'cmp-quality-label': 'Quality:',
+    'cmp-max-label': 'Max dimension:',
+    'cmp-max-suffix': ' px (larger images will be scaled down)',
+    'cmp-run': 'Compress',
+    'cmp-download': 'Download compressed image',
+    'msg-select-image': 'Please choose an image first.',
+    'cmp-done': 'Original {w0}×{h0} ({s0}) → compressed {w}×{h} ({s}), {pct}% smaller.',
+    'err-compress-failed': 'Compression failed: {msg}',
+    'tool-img-convert-desc': 'Convert between PNG, JPG and WebP. When converting to JPG / WebP the background becomes white (transparency is not supported).',
+    'conv-format-label': 'Target format',
+    'conv-run': 'Convert',
+    'conv-download': 'Download converted image',
+    'conv-done': 'Converted to {fmt}, {w}×{h}, {s}.',
+    'err-convert-failed': 'Conversion failed: {msg}',
+    'tool-img-resize-desc': 'Resize by pixels. With "Keep aspect ratio" checked, changing one side calculates the other automatically.',
+    'rs-width-label': 'Width (px)',
+    'rs-height-label': 'Height (px)',
+    'rs-width-ph': 'e.g. 800',
+    'rs-height-ph': 'e.g. 600',
+    'rs-lock': 'Keep aspect ratio',
+    'rs-run': 'Resize',
+    'rs-download': 'Download resized image',
+    'msg-enter-size': 'Please enter at least a width or a height.',
+    'rs-done': 'Original {w0}×{h0} → resized {w}×{h}, {s}.',
+    'err-resize-failed': 'Resize failed: {msg}',
+    'tool-zip-desc': 'Select multiple files to pack into a ZIP, or open a ZIP to see its files and download them one by one. All done locally.',
+    'zip-pack-label': 'Pack: choose multiple files',
+    'zip-make': 'Pack into ZIP',
+    'zip-download': 'Download ZIP',
+    'zip-open-label': 'Unpack: choose a ZIP file',
+    'zip-warn': 'Note: the ZIP component (JSZip) failed to load, possibly a network issue. Refresh the page and try again; other tools are unaffected.',
+    'msg-zip-no-lib': 'The ZIP component failed to load. Please refresh the page and try again.',
+    'msg-zip-no-files': 'Please choose files to pack first (multiple allowed).',
+    'zip-packed': 'Packed {n} files, {s} in total. Click "Download ZIP" to save.',
+    'err-zip-pack-failed': 'Packing failed: {msg}',
+    'zip-extracting': 'Extracting…',
+    'zip-empty': 'This ZIP is empty.',
+    'zip-list-head': 'This ZIP contains {n} items. Click a file name to download it:',
+    'zip-folder': ' (folder)',
+    'zip-download-one': ' (click to download)',
+    'err-zip-invalid': 'Extraction failed: this is not a valid ZIP file.',
+    'tool-translate-desc': 'Tries the MyMemory free API first, then the Google free API, then the built-in offline dictionary (about 90 common phrases). Requests go straight from your browser, and free quota is counted per your own network and IP.',
+    'tr-text-label': 'Text to translate',
+    'tr-text-ph': 'Enter Chinese or English, e.g. The weather is nice today, let us go hiking',
+    'tr-dir-label': 'Direction',
+    'tr-dir-auto': 'Auto-detect (Chinese → English, otherwise English → Chinese)',
+    'tr-dir-zh-en': 'Chinese → English',
+    'tr-dir-en-zh': 'English → Chinese',
+    'tr-run': 'Translate',
+    'msg-enter-text': 'Please enter text to translate first.',
+    'tr-working': 'Translating…',
+    'tr-via-mymemory': 'MyMemory free API',
+    'tr-via-google': 'Google free API (fallback)',
+    'tr-via-dict': 'Built-in offline dictionary (works without network)',
+    'tr-source': 'Source: {via}',
+    'tr-failed': 'Translation failed: the network is unreachable, or the free quota for today is used up.\nAlready tried the MyMemory and Google free APIs, and the offline dictionary does not have this phrase.\nTry switching networks (for example, switch to 4G/5G) or come back tomorrow.',
+    'tool-json-desc': 'Paste JSON to pretty-print it, or compress it to one line. If it is invalid, you will be told roughly which line is wrong.',
+    'json-input-label': 'JSON text',
+    'json-input-ph': '{"name":"Alex","age":18}',
+    'json-format': 'Format',
+    'json-minify': 'Minify to one line',
+    'err-json-invalid': 'Invalid JSON: {msg}',
+    'tool-base64-desc': 'Convert between text and Base64. Chinese works too (handled as UTF-8).',
+    'b64-input-label': 'Input',
+    'b64-input-ph': 'Enter text to encode, or Base64 to decode',
+    'b64-encode': 'Encode',
+    'b64-decode': 'Decode',
+    'err-b64-encode-failed': 'Encoding failed: {msg}',
+    'err-b64-decode-failed': 'Decoding failed: {msg}',
+    'tool-qrcode-desc': 'Turn text, URLs, WiFi info and more into a QR code — just scan it.',
+    'qr-text-label': 'Content',
+    'qr-text-ph': 'e.g. https://example.com',
+    'qr-size-label': 'Size:',
+    'qr-size-suffix': ' px',
+    'qr-make': 'Generate QR code',
+    'qr-download': 'Download QR code image',
+    'qr-warn': 'Note: the QR code component failed to load, possibly a network issue. Refresh the page and try again; other tools are unaffected.',
+    'msg-qr-no-lib': 'The QR code component failed to load. Please refresh the page and try again.',
+    'msg-qr-empty': 'Please enter content for the QR code first.',
+    'err-qr-failed': 'Generation failed: {msg}',
+    'tool-password-desc': 'Passwords are generated in your browser using the system random number generator. Nothing is uploaded or recorded.',
+    'pw-length-label': 'Length:',
+    'pw-length-suffix': ' characters',
+    'pw-lower': 'Lowercase letters',
+    'pw-upper': 'Uppercase letters',
+    'pw-digits': 'Digits',
+    'pw-symbols': 'Symbols',
+    'pw-make': 'Generate password',
+    'pw-copy': 'Copy password',
+    'copied': 'Copied',
+    'err-pw-failed': 'Generation failed: {msg}',
+    'tool-timestamp-desc': 'Convert between timestamps and date-times. Times are shown in your phone or computer time zone.',
+    'ts-input-label': 'Timestamp',
+    'ts-input-ph': 'e.g. 1793073600 or 1793073600000',
+    'ts-unit-label': 'Unit',
+    'ts-unit-s': 'Seconds',
+    'ts-unit-ms': 'Milliseconds',
+    'ts-to-date': 'Timestamp → Date',
+    'ts-now': 'Current timestamp',
+    'ts-date-label': 'Date & time',
+    'ts-date-ph': 'e.g. 2026-11-27 10:30:00',
+    'ts-to-ts': 'Date → Timestamp',
+    'msg-ts-number': 'Please enter a numeric timestamp.',
+    'msg-ts-invalid': 'This timestamp does not convert to a valid date.',
+    'ts-date-out': 'Local time: {local}\nISO format: {iso}',
+    'ts-now-out': 'Current local time: {local}\nSeconds: {s}\nMilliseconds: {ms}',
+    'msg-ts-date-failed': 'Could not parse the date. Please use a format like 2026-11-27 10:30:00.',
+    'ts-ts-out': 'Timestamp (seconds): {s}\nTimestamp (milliseconds): {ms}',
+    'tool-text-desc': 'Count characters, remove duplicate lines, or sort lines — just paste your text.',
+    'txt-input-label': 'Text',
+    'txt-input-ph': 'Paste text (one item per line works too)',
+    'txt-count': 'Count characters',
+    'txt-dedupe': 'Remove duplicate lines',
+    'txt-sort': 'Sort lines',
+    'txt-stats': '{c} characters total (including spaces)\n{n} without spaces\nAbout {w} English words\n{l} lines',
+    'txt-deduped': 'Removed {n} duplicate lines.',
+    'txt-sorted': 'Sorted by line.',
+    'donate-aria': 'Support us',
+    'donate-title': 'Support us',
+    'donate-desc': 'This site is completely free — hosting and the domain cost nothing, but maintenance still takes time. If you find it useful, tips are welcome — any amount helps.',
+    'donate-addr-label': 'Solana wallet address:',
+    'donate-copy': 'Copy address',
+    'donate-sol': 'Tip with SOL (any amount)',
+    'donate-usdc': 'Tip with USDC (any amount)',
+    'donate-copied': 'Wallet address copied. Paste it in your wallet to tip.',
+    'donate-copy-failed': 'Copy failed. Please long-press the address to copy it manually.',
+    'footer-note': 'Free Online Toolbox · All tools run locally in your browser. No uploads, no sign-up, no tracking.',
+    'err-img-read': 'Failed to read the image',
+    'err-file-read': 'Failed to read the file',
+    'err-canvas': 'Failed to generate the image. Your browser may not support this format',
+    'err-invalid-b64': 'Not valid Base64',
+    'err-no-charset': 'Select at least one character type'
+  }
+};
+function t(key, vars) {
+  var dict = I18N[currentLang] || I18N.zh;
+  var s = (dict && dict[key] !== undefined) ? dict[key] : (I18N.zh[key] !== undefined ? I18N.zh[key] : key);
+  if (vars) {
+    for (var k in vars) {
+      if (Object.prototype.hasOwnProperty.call(vars, k)) s = s.split('{' + k + '}').join(String(vars[k]));
+    }
+  }
+  return s;
+}
+/* 候选译文与原文相同（忽略大小写与首尾空格）时，接口等于没翻出来 */
+function isEcho(text, candidate) {
+  if (!candidate) return true;
+  return String(candidate).trim().toLowerCase() === String(text).trim().toLowerCase();
+}
+/* 最终兜底：结果是原文回显就不展示，直接判失败 */
+function guardResult(text, res) {
+  if (!res) return null;
+  if (isEcho(text, res.text)) return null;
+  return res;
+}
+function trErr(e) {
+  var code = (e && e.message) ? String(e.message) : '';
+  if (code.indexOf('ERR_') === 0) {
+    var key = 'err-' + code.slice(4).toLowerCase().split('_').join('-');
+    if (I18N[currentLang][key] !== undefined || I18N.zh[key] !== undefined) return t(key);
+  }
+  return code;
+}
+function detectLang() {
+  try {
+    if (typeof location !== 'undefined' && location.search) {
+      var q = new URLSearchParams(location.search).get('lang');
+      if (q === 'en' || q === 'zh') return q;
+    }
+  } catch (e) {}
+  try {
+    if (typeof localStorage !== 'undefined') {
+      var saved = localStorage.getItem('tools-lang');
+      if (saved === 'en' || saved === 'zh') return saved;
+    }
+  } catch (e) {}
+  try {
+    if (typeof navigator !== 'undefined' && navigator.language && /^en/i.test(navigator.language)) return 'en';
+  } catch (e) {}
+  return 'zh';
+}
+function setLang(lang) {
+  currentLang = (lang === 'en') ? 'en' : 'zh';
+  try { if (typeof localStorage !== 'undefined') localStorage.setItem('tools-lang', currentLang); } catch (e) {}
+  if (typeof document !== 'undefined') applyI18n();
+}
+function applyI18n(doc) {
+  var d = doc || (typeof document !== 'undefined' ? document : null);
+  if (!d) return;
+  if (d.documentElement && d.documentElement.setAttribute) d.documentElement.setAttribute('lang', currentLang === 'en' ? 'en' : 'zh-CN');
+  if (typeof d.title === 'string') d.title = t('meta-title');
+  var md = d.querySelector ? d.querySelector('meta[name="description"]') : null;
+  if (md && md.setAttribute) md.setAttribute('content', t('meta-description'));
+  var els = d.querySelectorAll ? d.querySelectorAll('[data-i18n]') : [];
+  for (var i = 0; i < els.length; i++) els[i].textContent = t(els[i].getAttribute('data-i18n'));
+  var phs = d.querySelectorAll ? d.querySelectorAll('[data-i18n-ph]') : [];
+  for (var j = 0; j < phs.length; j++) phs[j].setAttribute('placeholder', t(phs[j].getAttribute('data-i18n-ph')));
+  var arias = d.querySelectorAll ? d.querySelectorAll('[data-i18n-aria]') : [];
+  for (var k = 0; k < arias.length; k++) arias[k].setAttribute('aria-label', t(arias[k].getAttribute('data-i18n-aria')));
+  var navBtns = d.querySelectorAll ? d.querySelectorAll('#nav button') : [];
+  for (var m = 0; m < navBtns.length; m++) navBtns[m].textContent = t('nav-' + navBtns[m].getAttribute('data-tool'));
+  var zhBtn = d.getElementById ? d.getElementById('lang-zh') : null;
+  var enBtn = d.getElementById ? d.getElementById('lang-en') : null;
+  if (zhBtn && zhBtn.classList) zhBtn.classList.toggle('active', currentLang === 'zh');
+  if (enBtn && enBtn.classList) enBtn.classList.toggle('active', currentLang === 'en');
+}
 /* ---------------- 浏览器端逻辑（Node 下不执行） ---------------- */
 if (typeof document !== 'undefined') {
   var TOOLS = [
-    ['img-compress', '图片压缩'], ['img-convert', '图片格式转换'], ['img-resize', '图片尺寸调整'],
-    ['zip', 'ZIP打包/解压'], ['translate', '在线翻译'], ['json', 'JSON格式化'],
-    ['base64', 'Base64编解码'], ['qrcode', '二维码生成'], ['password', '随机密码'],
-    ['timestamp', '时间戳转换'], ['text', '文本工具']
+    ['img-compress', 'nav-img-compress'], ['img-convert', 'nav-img-convert'], ['img-resize', 'nav-img-resize'],
+    ['zip', 'nav-zip'], ['translate', 'nav-translate'], ['json', 'nav-json'],
+    ['base64', 'nav-base64'], ['qrcode', 'nav-qrcode'], ['password', 'nav-password'],
+    ['timestamp', 'nav-timestamp'], ['text', 'nav-text']
   ];
 
   function $(id) { return document.getElementById(id); }
@@ -238,10 +620,10 @@ if (typeof document !== 'undefined') {
       reader.onload = function () {
         var img = new Image();
         img.onload = function () { resolve(img); };
-        img.onerror = function () { reject(new Error('图片读取失败')); };
+        img.onerror = function () { reject(new Error('ERR_IMG_READ')); };
         img.src = reader.result;
       };
-      reader.onerror = function () { reject(new Error('文件读取失败')); };
+      reader.onerror = function () { reject(new Error('ERR_FILE_READ')); };
       reader.readAsDataURL(file);
     });
   }
@@ -249,17 +631,20 @@ if (typeof document !== 'undefined') {
   function canvasToBlob(canvas, type, quality) {
     return new Promise(function (resolve, reject) {
       canvas.toBlob(function (b) {
-        if (b) resolve(b); else reject(new Error('图片生成失败，你的浏览器可能不支持这个格式'));
+        if (b) resolve(b); else reject(new Error('ERR_CANVAS'));
       }, type, quality);
     });
   }
 
   function init() {
+    setLang(detectLang());
+    $('lang-zh').addEventListener('click', function () { setLang('zh'); });
+    $('lang-en').addEventListener('click', function () { setLang('en'); });
     /* 导航 */
     var nav = $('nav');
     TOOLS.forEach(function (t) {
       var b = document.createElement('button');
-      b.textContent = t[1];
+      b.textContent = t(t[1]);
       b.setAttribute('data-tool', t[0]);
       b.addEventListener('click', function () { showTool(t[0]); });
       nav.appendChild(b);
@@ -270,12 +655,12 @@ if (typeof document !== 'undefined') {
 
     /* CDN 加载失败提示（不要静默坏掉） */
     if (typeof JSZip === 'undefined') {
-      setText('zip-warn', '提示：ZIP 组件（JSZip）没有加载成功，可能是网络问题，刷新页面再试；其他工具不受影响。');
+      setText('zip-warn', t('zip-warn'));
       $('zip-make').disabled = true;
       $('zip-open').disabled = true;
     }
     if (typeof QRCode === 'undefined') {
-      setText('qr-warn', '提示：二维码组件没有加载成功，可能是网络问题，刷新页面再试；其他工具不受影响。');
+      setText('qr-warn', t('qr-warn'));
       $('qr-make').disabled = true;
     }
 
@@ -288,7 +673,7 @@ if (typeof document !== 'undefined') {
     /* 1 图片压缩 */
     $('cmp-run').addEventListener('click', function () {
       var file = $('cmp-file').files[0];
-      if (!file) { setText('cmp-info', '请先选择一张图片。'); return; }
+      if (!file) { setText('cmp-info', t('msg-select-image')); return; }
       var quality = parseFloat($('cmp-quality').value);
       var maxDim = parseInt($('cmp-max').value, 10);
       loadImageFile(file).then(function (img) {
@@ -303,21 +688,21 @@ if (typeof document !== 'undefined') {
           var url = URL.createObjectURL(blob);
           var prev = $('cmp-result');
           prev.src = url; prev.hidden = false;
-          setText('cmp-info', '原图 ' + img.width + '×' + img.height + '（' + formatSize(file.size) + '）→ 压缩后 ' +
-            w + '×' + h + '（' + formatSize(blob.size) + '），省了 ' +
-            Math.max(0, Math.round((1 - blob.size / file.size) * 100)) + '%。');
+          setText('cmp-info', t('cmp-done', { w0: img.width, h0: img.height, s0: formatSize(file.size),
+            w: w, h: h, s: formatSize(blob.size),
+            pct: Math.max(0, Math.round((1 - blob.size / file.size) * 100)) }));
           var dl = $('cmp-download');
           dl.href = url;
           dl.download = 'compressed-' + file.name.replace(/\.[^.]+$/, '') + (type === 'image/png' ? '.png' : '.jpg');
           dl.hidden = false;
         });
-      }).catch(function (e) { setText('cmp-info', '压缩失败：' + e.message); });
+      }).catch(function (e) { setText('cmp-info', t('err-compress-failed', { msg: trErr(e) })); });
     });
 
     /* 2 图片格式转换 */
     $('conv-run').addEventListener('click', function () {
       var file = $('conv-file').files[0];
-      if (!file) { setText('conv-info', '请先选择一张图片。'); return; }
+      if (!file) { setText('conv-info', t('msg-select-image')); return; }
       var type = $('conv-format').value;
       var ext = type === 'image/png' ? '.png' : (type === 'image/webp' ? '.webp' : '.jpg');
       loadImageFile(file).then(function (img) {
@@ -330,23 +715,22 @@ if (typeof document !== 'undefined') {
           var url = URL.createObjectURL(blob);
           var prev = $('conv-result');
           prev.src = url; prev.hidden = false;
-          setText('conv-info', '已转为 ' + ext.replace('.', '').toUpperCase() + '，' + img.width + '×' + img.height +
-            '，大小 ' + formatSize(blob.size) + '。');
+          setText('conv-info', t('conv-done', { fmt: ext.replace('.', '').toUpperCase(), w: img.width, h: img.height, s: formatSize(blob.size) }));
           var dl = $('conv-download');
           dl.href = url;
           dl.download = 'converted-' + file.name.replace(/\.[^.]+$/, '') + ext;
           dl.hidden = false;
         });
-      }).catch(function (e) { setText('conv-info', '转换失败：' + e.message); });
+      }).catch(function (e) { setText('conv-info', t('err-convert-failed', { msg: trErr(e) })); });
     });
 
     /* 3 图片尺寸调整 */
     $('rs-run').addEventListener('click', function () {
       var file = $('rs-file').files[0];
-      if (!file) { setText('rs-info', '请先选择一张图片。'); return; }
+      if (!file) { setText('rs-info', t('msg-select-image')); return; }
       var wInput = parseInt($('rs-width').value, 10);
       var hInput = parseInt($('rs-height').value, 10);
-      if (!wInput && !hInput) { setText('rs-info', '请至少填一个宽度或高度。'); return; }
+      if (!wInput && !hInput) { setText('rs-info', t('msg-enter-size')); return; }
       var lock = $('rs-lock').checked;
       loadImageFile(file).then(function (img) {
         var w, h;
@@ -365,21 +749,20 @@ if (typeof document !== 'undefined') {
           var url = URL.createObjectURL(blob);
           var prev = $('rs-result');
           prev.src = url; prev.hidden = false;
-          setText('rs-info', '原图 ' + img.width + '×' + img.height + ' → 调整后 ' + w + '×' + h +
-            '，大小 ' + formatSize(blob.size) + '。');
+          setText('rs-info', t('rs-done', { w0: img.width, h0: img.height, w: w, h: h, s: formatSize(blob.size) }));
           var dl = $('rs-download');
           dl.href = url;
           dl.download = 'resized-' + file.name.replace(/\.[^.]+$/, '') + (type === 'image/png' ? '.png' : '.jpg');
           dl.hidden = false;
         });
-      }).catch(function (e) { setText('rs-info', '调整失败：' + e.message); });
+      }).catch(function (e) { setText('rs-info', t('err-resize-failed', { msg: trErr(e) })); });
     });
 
     /* 4 ZIP 打包/解压 */
     $('zip-make').addEventListener('click', function () {
-      if (typeof JSZip === 'undefined') { setText('zip-list', 'ZIP 组件没有加载成功，请刷新页面再试。'); return; }
+      if (typeof JSZip === 'undefined') { setText('zip-list', t('msg-zip-no-lib')); return; }
       var files = $('zip-files').files;
-      if (!files.length) { setText('zip-list', '请先选择要打包的文件（可多选）。'); return; }
+      if (!files.length) { setText('zip-list', t('msg-zip-no-files')); return; }
       var zip = new JSZip();
       for (var i = 0; i < files.length; i++) zip.file(files[i].name, files[i]);
       var self = this;
@@ -388,30 +771,30 @@ if (typeof document !== 'undefined') {
         var url = URL.createObjectURL(blob);
         var dl = $('zip-download');
         dl.href = url; dl.download = 'files.zip'; dl.hidden = false;
-        setText('zip-list', '已打包 ' + files.length + ' 个文件，共 ' + formatSize(blob.size) + '，点“下载 ZIP”保存。');
+        setText('zip-list', t('zip-packed', { n: files.length, s: formatSize(blob.size) }));
         self.disabled = false;
       }).catch(function (e) {
-        setText('zip-list', '打包失败：' + e.message);
+        setText('zip-list', t('err-zip-pack-failed', { msg: trErr(e) }));
         self.disabled = false;
       });
     });
     $('zip-open').addEventListener('change', function () {
-      if (typeof JSZip === 'undefined') { setText('zip-list', 'ZIP 组件没有加载成功，请刷新页面再试。'); return; }
+      if (typeof JSZip === 'undefined') { setText('zip-list', t('msg-zip-no-lib')); return; }
       var file = this.files[0];
       if (!file) return;
-      setText('zip-list', '正在解压……');
+      setText('zip-list', t('zip-extracting'));
       JSZip.loadAsync(file).then(function (zip) {
         var names = Object.keys(zip.files);
-        if (!names.length) { setText('zip-list', '这个 ZIP 是空的。'); return; }
+        if (!names.length) { setText('zip-list', t('zip-empty')); return; }
         var list = document.createElement('ul');
         list.className = 'filelist';
         names.forEach(function (name) {
           var entry = zip.files[name];
           var li = document.createElement('li');
-          if (entry.dir) { li.textContent = name + '（文件夹）'; }
+          if (entry.dir) { li.textContent = name + t('zip-folder'); }
           else {
             var a = document.createElement('a');
-            a.href = '#'; a.textContent = name + '（点我下载）';
+            a.href = '#'; a.textContent = name + t('zip-download-one');
             a.addEventListener('click', function (ev) {
               ev.preventDefault();
               entry.async('blob').then(function (blob) { downloadBlob(blob, name.split('/').pop()); });
@@ -421,22 +804,22 @@ if (typeof document !== 'undefined') {
           list.appendChild(li);
         });
         var box = $('zip-list');
-        box.textContent = 'ZIP 里有 ' + names.length + ' 项，点击文件名可单独下载：';
+        box.textContent = t('zip-list-head', { n: names.length });
         box.appendChild(list);
-      }).catch(function () { setText('zip-list', '解压失败：这个文件不是有效的 ZIP。'); });
+      }).catch(function () { setText('zip-list', t('err-zip-invalid')); });
     });
 
     /* 5 在线翻译 */
     $('tr-run').addEventListener('click', function () {
       var text = $('tr-text').value.trim();
-      if (!text) { setText('tr-result', '请先输入要翻译的文字。'); setText('tr-source', ''); return; }
+      if (!text) { setText('tr-result', t('msg-enter-text')); setText('tr-source', ''); return; }
       var dir = $('tr-dir').value;
       var toEn = dir === 'zh-en' ? true : (dir === 'en-zh' ? false : !hasChinese(text));
       var sl = toEn ? 'zh-CN' : 'en-GB';
       var tl = toEn ? 'en-GB' : 'zh-CN';
       var self = this;
       self.disabled = true;
-      setText('tr-result', '翻译中……');
+      setText('tr-result', t('tr-working'));
       setText('tr-source', '');
       var ctrl = new AbortController();
       var timer = setTimeout(function () { ctrl.abort(); }, 15000);
@@ -447,12 +830,12 @@ if (typeof document !== 'undefined') {
         .then(function (body) {
           clearTimeout(timer);
           var t = parseMyMemory(body);
-          if (t) { clearTimeout(timer2); return { text: t, via: 'MyMemory 免费接口' }; }
+          if (t && !isEcho(text, t)) { clearTimeout(timer2); return { text: t, via: t('tr-via-mymemory') }; }
           return fetch(buildGoogleUrl(text, sl, tl), { signal: ctrl2.signal }).then(function (r) { return r.text(); })
             .then(function (body2) {
               clearTimeout(timer2);
               var t2 = parseGoogleFree(body2);
-              if (t2) return { text: t2, via: 'Google 免费接口（备用）' };
+              if (t2 && !isEcho(text, t2)) return { text: t2, via: t('tr-via-google') };
               return null;
             })
             .catch(function () { clearTimeout(timer2); return null; });
@@ -461,15 +844,16 @@ if (typeof document !== 'undefined') {
         .then(function (res) {
           if (!res) {
             var off = translateOfflineDict(text, toEn);
-            if (off) res = { text: off, via: '内置离线词典（无网络也能查常用词）' };
+            if (off) res = { text: off, via: t('tr-via-dict') };
           }
           self.disabled = false;
+          res = guardResult(text, res);
           if (res) {
             setText('tr-result', res.text);
-            setText('tr-source', '来源：' + res.via);
+            setText('tr-source', t('tr-source', { via: res.via }));
           } else {
             setText('tr-result', '');
-            setText('tr-source', '翻译失败：网络不通，或免费接口今天的额度用完了。\n已试过 MyMemory 和 Google 免费接口，离线词典里也没有这句话。\n可以换个网络（比如切 4G/5G）再试，或明天再来。');
+            setText('tr-source', t('tr-failed'));
           }
         });
     });
@@ -479,30 +863,30 @@ if (typeof document !== 'undefined') {
       try {
         setText('json-output', formatJson($('json-input').value, 2));
         setText('json-msg', '');
-      } catch (e) { setText('json-msg', 'JSON 格式不对：' + e.message); setText('json-output', ''); }
+      } catch (e) { setText('json-msg', t('err-json-invalid', { msg: e.message })); setText('json-output', ''); }
     });
     $('json-minify').addEventListener('click', function () {
       try {
         setText('json-output', formatJson($('json-input').value, 0));
         setText('json-msg', '');
-      } catch (e) { setText('json-msg', 'JSON 格式不对：' + e.message); setText('json-output', ''); }
+      } catch (e) { setText('json-msg', t('err-json-invalid', { msg: e.message })); setText('json-output', ''); }
     });
 
     /* 7 Base64 */
     $('b64-encode').addEventListener('click', function () {
       try { setText('b64-output', b64encode($('b64-input').value)); setText('b64-msg', ''); }
-      catch (e) { setText('b64-msg', '编码失败：' + e.message); }
+      catch (e) { setText('b64-msg', t('err-b64-encode-failed', { msg: trErr(e) })); }
     });
     $('b64-decode').addEventListener('click', function () {
       try { setText('b64-output', b64decode($('b64-input').value)); setText('b64-msg', ''); }
-      catch (e) { setText('b64-msg', '解码失败：' + e.message); setText('b64-output', ''); }
+      catch (e) { setText('b64-msg', t('err-b64-decode-failed', { msg: trErr(e) })); setText('b64-output', ''); }
     });
 
     /* 8 二维码 */
     $('qr-make').addEventListener('click', function () {
-      if (typeof QRCode === 'undefined') { setText('qr-warn', '二维码组件没有加载成功，请刷新页面再试。'); return; }
+      if (typeof QRCode === 'undefined') { setText('qr-warn', t('msg-qr-no-lib')); return; }
       var text = $('qr-text').value.trim();
-      if (!text) { setText('qr-warn', '请先输入要生成二维码的内容。'); return; }
+      if (!text) { setText('qr-warn', t('msg-qr-empty')); return; }
       var size = parseInt($('qr-size').value, 10);
       var box = $('qr-box');
       box.innerHTML = '';
@@ -516,7 +900,7 @@ if (typeof document !== 'undefined') {
           if (canvas) { dl.href = canvas.toDataURL('image/png'); dl.download = 'qrcode.png'; dl.hidden = false; }
           else if (img) { dl.href = img.src; dl.download = 'qrcode.png'; dl.hidden = false; }
         }, 100);
-      } catch (e) { setText('qr-warn', '生成失败：' + e.message); }
+      } catch (e) { setText('qr-warn', t('err-qr-failed', { msg: trErr(e) })); }
     });
 
     /* 9 随机密码 */
@@ -526,53 +910,52 @@ if (typeof document !== 'undefined') {
           lower: $('pw-lower').checked, upper: $('pw-upper').checked,
           digits: $('pw-digits').checked, symbols: $('pw-symbols').checked
         }));
-      } catch (e) { setText('pw-output', '生成失败：' + e.message); }
+      } catch (e) { setText('pw-output', t('err-pw-failed', { msg: trErr(e) })); }
     });
     $('pw-copy').addEventListener('click', function () {
       var pw = $('pw-output').textContent;
       if (!pw) return;
-      copyText(pw, 'pw-output', '已复制');
+      copyText(pw, 'pw-output', t('copied'));
     });
 
     /* 10 时间戳 */
     $('ts-to-date').addEventListener('click', function () {
       var ts = parseInt($('ts-input').value.trim(), 10);
-      if (isNaN(ts)) { setText('ts-output', '请输入数字时间戳。'); return; }
+      if (isNaN(ts)) { setText('ts-output', t('msg-ts-number')); return; }
       var r = timestampToDate(ts, $('ts-unit').value);
-      if (!r) { setText('ts-output', '这个时间戳转不出有效日期。'); return; }
-      setText('ts-output', '本地时间：' + r.local + '\n标准格式：' + r.iso);
+      if (!r) { setText('ts-output', t('msg-ts-invalid')); return; }
+      setText('ts-output', t('ts-date-out', { local: r.local, iso: r.iso }));
     });
     $('ts-now').addEventListener('click', function () {
       var now = Date.now();
       $('ts-input').value = $('ts-unit').value === 's' ? String(Math.floor(now / 1000)) : String(now);
-      setText('ts-output', '当前本地时间：' + new Date(now).toLocaleString() +
-        '\n秒：' + Math.floor(now / 1000) + '\n毫秒：' + now);
+      setText('ts-output', t('ts-now-out', { local: new Date(now).toLocaleString(), s: Math.floor(now / 1000), ms: now }));
     });
     $('ts-to-ts').addEventListener('click', function () {
       var r = dateToTimestamp($('ts-date').value.trim());
-      if (!r) { setText('ts-output', '日期解析失败，请用 2026-11-27 10:30:00 这样的格式。'); return; }
-      setText('ts-output', '时间戳（秒）：' + r.s + '\n时间戳（毫秒）：' + r.ms);
+      if (!r) { setText('ts-output', t('msg-ts-date-failed')); return; }
+      setText('ts-output', t('ts-ts-out', { s: r.s, ms: r.ms }));
     });
 
     /* 11 文本工具 */
     $('txt-count').addEventListener('click', function () {
       var c = countText($('txt-input').value);
-      setText('txt-stats', '总字符 ' + c.chars + ' 个（含空格）\n不含空格 ' + c.nonSpace + ' 个\n英文单词约 ' + c.words + ' 个\n共 ' + c.lines + ' 行');
+      setText('txt-stats', t('txt-stats', { c: c.chars, n: c.nonSpace, w: c.words, l: c.lines }));
       setText('txt-output', '');
     });
     $('txt-dedupe').addEventListener('click', function () {
       var r = dedupeLines($('txt-input').value);
       setText('txt-output', r.text);
-      setText('txt-stats', '去掉了 ' + r.removed + ' 行重复内容。');
+      setText('txt-stats', t('txt-deduped', { n: r.removed }));
     });
     $('txt-sort').addEventListener('click', function () {
-      setText('txt-output', sortLines($('txt-input').value));
-      setText('txt-stats', '已按行排序。');
+      setText('txt-output', sortLines($('txt-input').value, currentLang === 'en' ? 'en' : 'zh'));
+      setText('txt-stats', t('txt-sorted'));
     });
 
     /* 打赏：复制地址 */
     $('donate-copy').addEventListener('click', function () {
-      copyText(WALLET_ADDRESS, 'donate-msg', '钱包地址已复制，去钱包里粘贴就能打赏。');
+      copyText(WALLET_ADDRESS, 'donate-msg', t('donate-copied'));
     });
   }
 
@@ -588,7 +971,7 @@ if (typeof document !== 'undefined') {
     document.body.appendChild(ta);
     ta.select();
     try { document.execCommand('copy'); setText(msgId, okMsg); }
-    catch (e) { setText(msgId, '复制失败，请长按地址手动复制。'); }
+    catch (e) { setText(msgId, t('donate-copy-failed')); }
     ta.remove();
   }
 
@@ -617,6 +1000,14 @@ if (typeof module !== 'undefined' && module.exports) {
     dedupeLines: dedupeLines,
     sortLines: sortLines,
     generatePassword: generatePassword,
-    formatSize: formatSize
+    formatSize: formatSize,
+    I18N: I18N,
+    t: t,
+    isEcho: isEcho,
+    guardResult: guardResult,
+    trErr: trErr,
+    detectLang: detectLang,
+    setLang: setLang,
+    applyI18n: applyI18n
   };
 }
